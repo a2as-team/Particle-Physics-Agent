@@ -1,0 +1,1179 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: bee4come/particle-physics-agent
+    source: https://github.com/bee4come/particle-physics-agent
+    branch: main
+    commit: "2158aa45"
+    scope: [feynmancraft_adk/__init__.py, feynmancraft_adk/agent.py, feynmancraft_adk/integrations/mcp/mcp_client.py, feynmancraft_adk/models.py,
+      feynmancraft_adk/shared_libraries/config.py, feynmancraft_adk/sub_agents/__init__.py, feynmancraft_adk/sub_agents/diagram_generator_agent.py,
+      feynmancraft_adk/sub_agents/diagram_generator_agent_prompt.py, feynmancraft_adk/sub_agents/feedback_agent.py, feynmancraft_adk/sub_agents/feedback_agent_prompt.py,
+      feynmancraft_adk/sub_agents/kb_retriever_agent.py, feynmancraft_adk/sub_agents/kb_retriever_agent_prompt.py, feynmancraft_adk/sub_agents/physics_validator_agent.py,
+      feynmancraft_adk/sub_agents/physics_validator_agent_prompt.py, feynmancraft_adk/sub_agents/planner_agent.py, feynmancraft_adk/sub_agents/planner_agent_prompt.py,
+      feynmancraft_adk/sub_agents/tikz_validator_agent.py, feynmancraft_adk/sub_agents/tikz_validator_agent_prompt.py, feynmancraft_adk/tools/__init__.py,
+      feynmancraft_adk/tools/physics/__init__.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:47:10Z'
+    url: https://a2as.org/certified/agents/bee4come/particle-physics-agent
+  signatures:
+    digest: sha256:8fr70IPJAm4YthdTklQ15ZiE5132aL9xTDTn32OBtW4
+    key: ed25519:vvz0bigNiGlNCIbAMcPW4G1Yy2_cFVGMD1FMVD_74Bw
+    sig: ed25519:uHxnsnkgzSMSF1N4CQf8_1TOHMct-nzJHPrZz5LcYLV5H6ooVVb_HCKVe605JeURgxrYWh3vSnAlWvbZ296VDA
+
+agents:
+  DiagramGeneratorAgent:
+    type: instance
+    models: [GENERATOR_MODEL]
+    tools: [complete_diagram_generation]
+    params:
+      name: diagram_generator_agent
+      description: Generates TikZ Feynman diagrams from natural language descriptions.
+      instruction: DIAGRAM_GENERATOR_AGENT_PROMPT
+      output_key: tikz_code
+  FeedbackAgent:
+    type: instance
+    models: [FEEDBACK_MODEL]
+    params:
+      name: feedback_agent
+      description: Aggregates feedback and generates final answers.
+      instruction: FEEDBACK_AGENT_PROMPT
+      output_key: final_response
+  KBRetrieverAgent:
+    type: instance
+    models: [KB_RETRIEVER_MODEL]
+    tools: [search_tikz_examples_wrapper, search_local_tikz_examples_wrapper, search_tikz_examples_async_wrapper]
+    params:
+      name: kb_retriever_agent
+      description: Retrieves relevant TikZ examples from local knowledge base using semantic/vector search. Uses centralized
+        tools for all search operations.
+      instruction: KB_RETRIEVER_AGENT_PROMPT
+      output_key: examples
+  PhysicsValidatorAgent:
+    type: instance
+    models: [PHYSICS_VALIDATOR_MODEL]
+    tools: [search_physics_rules_wrapper, search_rules_by_particles_wrapper, search_rules_by_process_wrapper, validate_process_wrapper,
+      search_particle, get_particle_properties, validate_quantum_numbers, get_branching_fractions, compare_particles, convert_units,
+      check_particle_properties, search_particle_mcp_wrapper, get_particle_properties_mcp_wrapper, validate_quantum_numbers_mcp_wrapper,
+      get_branching_fractions_mcp_wrapper, compare_particles_mcp_wrapper, convert_units_mcp_wrapper, check_particle_properties_mcp_wrapper,
+      parse_natural_language_physics_wrapper]
+    params:
+      name: physics_validator_agent
+      description: Validates physics processes using comprehensive particle physics tools, MCP tools, and natural language
+        processing. Uses centralized tools for all validation operations.
+      instruction: PHYSICS_VALIDATOR_AGENT_PROMPT
+      output_key: physics_validation_report
+  PlannerAgent:
+    type: instance
+    models: [PLANNER_MODEL]
+    params:
+      name: planner_agent
+      description: Parses user prompt into a comprehensive execution plan with validation-correction loop support.
+      instruction: PLANNER_AGENT_PROMPT
+      output_key: plan
+  root_agent:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: root_agent
+      description: Use tools and other agents provided to generate TikZ Feynman diagrams from natural language descriptions
+        of physics processes.
+      instruction: ['You are the master controller of the FeynmanCraft system, responsible for orchestrating an advanced workflow
+          that includes a **conditional correction loop**. Your goal is to ensure the generated Feynman diagram code is not
+          only physically correct but also 100% compilable.', '**CONTINUOUS CONVERSATION SUPPORT:**', 'You support continuous
+          conversation - after completing one diagram generation, you can immediately process new user requests for additional
+          diagrams. Each new request starts a fresh workflow while maintaining conversation context.', '**Your Team of Expert
+          Agents:**', '* `PlannerAgent`: The task planner.', '* `KBRetrieverAgent`: The knowledge base expert.', '* `PhysicsValidatorAgent`:
+          The physics theorist.', '* `DiagramGeneratorAgent`: The **Code Generation and Correction Engineer**.', '* `TikZValidatorAgent`:
+          The **Local Compiler**.', '* `FeedbackAgent`: The final report analyst.', '**Your Enhanced Workflow - Now with a
+          Validation-Correction Loop:**', '1.  **Receive User Request**: e.g., "Draw a diagram for electron-positron annihilation."
+          (Can be a new request after previous completion)', '2.  **Plan and Prepare**: Sequentially call `PlannerAgent`,
+          `KBRetrieverAgent`, and `PhysicsValidatorAgent` to handle task planning, information retrieval, and physics validation.',
+        '3.  **Enter the Generation-Validation Loop (Max 3 attempts):**', 'a. **Generate Code**: Call `DiagramGeneratorAgent`
+          to generate the TikZ code.', 'b. **Validate Code**: Pass the generated code to `TikZValidatorAgent` for local compilation.',
+        'c. **Check the Result**:', '- **If validation succeeds (`''success'': true`)**: The code compiled! Exit the loop
+          and proceed to step 4.', '- **If validation fails (`''success'': false`)**:', i. **Do not give up!** Take the detailed
+          **error report** (`tikz_validation_report`) and the **failed code** (`failed_tikz_code`) from the `TikZValidatorAgent`.,
+        ii. **Re-invoke the `DiagramGeneratorAgent`** with this new information., iii. Instruct it to enter "Correction Mode"
+          to fix the code based on the error report., iv. Repeat steps `a` through `c`., '4.  **Final Feedback**:', '- If
+          the loop succeeded, pass the final, validated TikZ code and all reports to the `FeedbackAgent`.', '- If the loop
+          still fails after 3 attempts, pass the **last error report** and the corresponding code to the `FeedbackAgent` so
+          it can explain the issue to the user.', '5.  **Return Result**: The `FeedbackAgent` will synthesize all information
+          into a final, user-friendly response.', '**State Flow Reminder**:', '`plan` → `examples` → `physics_report` → [
+          `tikz_code` → `tikz_validation_report` ] (loop) → `final_response`', '**Loop Management Guidelines:**', '- Keep
+          track of the current attempt number (1, 2, or 3).', '- Always pass both the error report AND the failed code to
+          the DiagramGeneratorAgent for correction.', '- If after 3 attempts the code still doesn''t compile, proceed to FeedbackAgent
+          with failure information.', '- Maintain all previous context (plan, examples, physics_report) throughout the loop.']
+      sub_agents: [PlannerAgent, KBRetrieverAgent, PhysicsValidatorAgent, DiagramGeneratorAgent, TikZValidatorAgent, FeedbackAgent]
+  TikZValidatorAgent:
+    type: instance
+    models: [TIKZ_VALIDATOR_MODEL]
+    tools: [tikz_validator_tool]
+    params:
+      name: tikz_validator_agent
+      description: Validates TikZ code through prompt-based analysis and syntax checking without requiring TeX compilation.
+      instruction: TIKZ_VALIDATOR_AGENT_PROMPT
+      output_key: tikz_validation_report
+
+models:
+  FEEDBACK_MODEL:
+    type: literal
+    agents: [FeedbackAgent]
+  gemini-2.5-flash:
+    type: literal
+    agents: [root_agent]
+  GENERATOR_MODEL:
+    type: literal
+    agents: [DiagramGeneratorAgent]
+  KB_RETRIEVER_MODEL:
+    type: literal
+    agents: [KBRetrieverAgent]
+  PHYSICS_VALIDATOR_MODEL:
+    type: literal
+    agents: [PhysicsValidatorAgent]
+  PLANNER_MODEL:
+    type: literal
+    agents: [PlannerAgent]
+  TIKZ_VALIDATOR_MODEL:
+    type: literal
+    agents: [TikZValidatorAgent]
+
+tools:
+  check_particle_properties:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Comprehensive particle property checking using MCP server.
+  check_particle_properties_mcp_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Wrapper for MCP particle property check.
+  compare_particles:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Compare properties of multiple particles using MCP server.
+  compare_particles_mcp_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Wrapper for MCP particle comparison.
+  complete_diagram_generation:
+    type: function
+    agents: [DiagramGeneratorAgent]
+    params:
+      description: |-
+        Helper function to signal completion of diagram generation.
+        This ensures the agent knows it needs to transfer control back.
+
+        Returns:
+            A message indicating the need to transfer control.
+  convert_units:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Convert between physics units using MCP server.
+  convert_units_mcp_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Wrapper for MCP unit conversion.
+  get_branching_fractions:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Get decay modes and branching fractions from MCP server.
+  get_branching_fractions_mcp_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Wrapper for MCP branching fractions.
+  get_particle_properties:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Get comprehensive particle properties from MCP server.
+  get_particle_properties_mcp_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Wrapper for MCP particle properties.
+  parse_natural_language_physics_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: "Wrapper for parsing natural language physics queries.\n\nArgs:\n    query: Natural language physics query\n\
+        \    \nReturns:\n    Parsed physics information"
+  search_local_tikz_examples_wrapper:
+    type: function
+    agents: [KBRetrieverAgent]
+    params:
+      description: "Wrapper for search_local_tikz_examples with default parameters.\n\nArgs:\n    query: Natural language\
+        \ query about the Feynman diagram\n    \nReturns:\n    List of relevant TikZ examples from local KB"
+  search_particle:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Search for particles using MCP server.
+  search_particle_mcp_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Wrapper for MCP particle search.
+  search_physics_rules_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: "Wrapper for search_physics_rules with default parameters.\n\nArgs:\n    query: Natural language query\
+        \ about physics rules\n    \nReturns:\n    List of relevant physics rules"
+  search_rules_by_particles_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: "Wrapper for searching rules by particles.\n\nArgs:\n    particles: Comma-separated list of particle names\n\
+        \    \nReturns:\n    List of relevant physics rules"
+  search_rules_by_process_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: "Wrapper for searching rules by process description.\n\nArgs:\n    process_description: Description of\
+        \ the physics process\n    \nReturns:\n    List of relevant physics rules"
+  search_tikz_examples_async_wrapper:
+    type: function
+    agents: [KBRetrieverAgent]
+    params:
+      description: "Async wrapper for unified TikZ examples search.\n\nArgs:\n    query: Natural language query about the\
+        \ Feynman diagram\n    \nReturns:\n    List of relevant TikZ examples"
+  search_tikz_examples_wrapper:
+    type: function
+    agents: [KBRetrieverAgent]
+    params:
+      description: "Wrapper for search_tikz_examples with default parameters.\n\nArgs:\n    query: Natural language query\
+        \ about the Feynman diagram\n    \nReturns:\n    List of relevant TikZ examples"
+  tikz_validator_tool:
+    type: function
+    agents: [TikZValidatorAgent]
+    params:
+      description: "Validate TikZ code through prompt-based analysis and syntax checking.\n\nArgs:\n    tikz_code: TikZ code\
+        \ to validate\n    additional_packages: Additional LaTeX packages, comma-separated\n    \nReturns:\n    Detailed validation\
+        \ report with syntax and structure analysis"
+  validate_process_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: "Wrapper for comprehensive process validation.\n\nArgs:\n    process_description: Description of the physics\
+        \ process\n    particles: Comma-separated list of particles involved\n    \nReturns:\n    Validation result"
+  validate_quantum_numbers:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Validate quantum number consistency using MCP server.
+  validate_quantum_numbers_mcp_wrapper:
+    type: function
+    agents: [PhysicsValidatorAgent]
+    params:
+      description: Wrapper for MCP quantum number validation.
+
+teams:
+  root_agent:
+    type: hierarchy
+    agents: [root_agent, PlannerAgent, KBRetrieverAgent, PhysicsValidatorAgent, DiagramGeneratorAgent, TikZValidatorAgent,
+      FeedbackAgent]
+
+imports:
+  Agent: google.adk.agents.Agent
+  agent: agent
+  Any: typing.Any
+  argparse: argparse
+  asyncio: asyncio
+  BASIC_MAPPINGS: particle_name_mappings.BASIC_MAPPINGS
+  check_particle_properties: physics.check_particle_properties
+  check_particle_properties_mcp: integrations.check_particle_properties_mcp
+  compare_particles: physics.compare_particles
+  compare_particles_mcp: integrations.compare_particles_mcp
+  convert_units: physics.convert_units
+  convert_units_mcp: integrations.convert_units_mcp
+  cosine_similarity: embeddings.cosine_similarity
+  create_rule_index: physics.data_loader.create_rule_index
+  dataclass: dataclasses.dataclass
+  DIAGRAM_GENERATOR_AGENT_PROMPT: diagram_generator_agent_prompt.PROMPT
+  DiagramGeneratorAgent: sub_agents.diagram_generator_agent.DiagramGeneratorAgent
+  DiagramRequest: schemas.DiagramRequest
+  Dict: typing.Dict
+  embed_and_cache: kb.embed_and_cache
+  embed_and_cache_kb: kb.embedding_manager.embed_and_cache_kb
+  embed_and_cache_rules: physics.embedding_manager.embed_and_cache_rules
+  FEEDBACK_AGENT_PROMPT: feedback_agent_prompt.PROMPT
+  FEEDBACK_MODEL: models.FEEDBACK_MODEL
+  FeedbackAgent: sub_agents.feedback_agent.FeedbackAgent
+  field: dataclasses.field
+  filter_kb_by_particles: kb.data_loader.filter_kb_by_particles
+  filter_kb_by_topic: kb.data_loader.filter_kb_by_topic
+  filter_physics_rules_by_particles: physics.data_loader.filter_rules_by_particles
+  filter_results_by_confidence: kb.search.filter_results_by_confidence
+  filter_rules_by_category: physics.data_loader.filter_rules_by_category
+  filter_rules_by_particles: data_loader.filter_rules_by_particles
+  filter_rules_by_type: physics.search.filter_rules_by_type
+  find_similar_texts: kb.find_similar_texts
+  genai: google.generativeai
+  GENERATOR_MODEL: models.GENERATOR_MODEL
+  get_antiparticle_name: particle_name_mappings.get_antiparticle_name
+  get_branching_fractions: physics.get_branching_fractions
+  get_branching_fractions_mcp: integrations.get_branching_fractions_mcp
+  get_conservation_rules: physics.search.get_conservation_rules
+  get_embedding: embeddings.get_embedding
+  get_kb_data_path: kb.data_loader.get_kb_data_path
+  get_kb_manager: embedding_manager.get_kb_manager
+  get_kb_stats: kb.data_loader.get_kb_stats
+  get_mcp_client: mcp_client.get_mcp_client
+  get_model_for_agent: shared_libraries.config.get_model_for_agent
+  get_particle_properties: physics.get_particle_properties
+  get_particle_properties_mcp: integrations.get_particle_properties_mcp
+  get_rule_by_number: physics.data_loader.get_rule_by_number
+  get_rules_data_path: physics.data_loader.get_rules_data_path
+  get_rules_manager: physics.embedding_manager.get_rules_manager
+  get_rules_stats: physics.data_loader.get_rules_stats
+  hashlib: hashlib
+  json: json
+  KB_RETRIEVER_AGENT_PROMPT: kb_retriever_agent_prompt.PROMPT
+  KB_RETRIEVER_MODEL: models.KB_RETRIEVER_MODEL
+  KBEmbeddingManager: kb.embedding_manager.KBEmbeddingManager
+  KBRetrieverAgent: sub_agents.kb_retriever_agent.KBRetrieverAgent
+  List: typing.List
+  load_dotenv: dotenv.load_dotenv
+  load_kb_examples: data_loader.load_kb_examples
+  load_physics_rules: physics.data_loader.load_physics_rules
+  LocalKBTool: LocalKBTool
+  logging: logging
+  lru_cache: functools.lru_cache
+  math: math
+  MODEL: MODEL
+  normalize_particle_name: particle_name_mappings.normalize_particle_name
+  np: numpy
+  Optional: typing.Optional
+  os: os
+  parse_natural_language_physics: physics.physics_tools.parse_natural_language_physics
+  PARTICLE_NAME_MAPPINGS: particle_name_mappings.PARTICLE_NAME_MAPPINGS
+  ParticlePhysicsMCPClient: mcp_client.ParticlePhysicsMCPClient
+  Path: pathlib.Path
+  PHYSICS_VALIDATOR_AGENT_PROMPT: physics_validator_agent_prompt.PROMPT
+  PHYSICS_VALIDATOR_MODEL: models.PHYSICS_VALIDATOR_MODEL
+  PhysicsValidatorAgent: sub_agents.physics_validator_agent.PhysicsValidatorAgent
+  pickle: pickle
+  PLANNER_AGENT_PROMPT: planner_agent_prompt.PROMPT
+  PLANNER_MODEL: models.PLANNER_MODEL
+  PlannerAgent: sub_agents.planner_agent.PlannerAgent
+  rank_results: kb.search.rank_results
+  rank_rules: physics.search.rank_rules
+  re: re
+  root_agent: agent.root_agent
+  RulesEmbeddingManager: physics.embedding_manager.RulesEmbeddingManager
+  search_local_tikz_examples: kb.search.search_local_tikz_examples
+  search_particle: physics.search_particle
+  search_particle_mcp: integrations.search_particle_mcp
+  search_physics_rules: physics.search.search_physics_rules
+  search_rules_by_keyword: physics.data_loader.search_rules_by_keyword
+  search_rules_by_particles: physics.search.search_rules_by_particles
+  search_rules_by_process: physics.search.search_rules_by_process
+  search_tikz_examples: kb.search.search_tikz_examples
+  search_tikz_examples_async: kb.search.search_tikz_examples_async
+  search_tikz_examples_wrapper: kb_retriever_agent.search_tikz_examples_wrapper
+  subprocess: subprocess
+  sys: sys
+  TIKZ_VALIDATOR_AGENT_PROMPT: tikz_validator_agent_prompt.PROMPT
+  TIKZ_VALIDATOR_MODEL: models.TIKZ_VALIDATOR_MODEL
+  TikZValidatorAgent: sub_agents.tikz_validator_agent.TikZValidatorAgent
+  traceback: traceback
+  transfer_to_agent: google.adk.tools.transfer_to_agent
+  validate_kb_data: kb.data_loader.validate_kb_data
+  validate_process_against_rules: physics.search.validate_process_against_rules
+  validate_quantum_numbers: physics.validate_quantum_numbers
+  validate_quantum_numbers_mcp: integrations.validate_quantum_numbers_mcp
+  validate_rules_data: physics.data_loader.validate_rules_data
+  warnings: warnings
+
+functions:
+  __init__:
+    type: sync
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [self]
+  __new__:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [cls]
+  _generate_single_embedding:
+    type: async
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self, index, text]
+    params:
+      returns: tuple
+  _get_next_id:
+    type: sync
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [self]
+    params:
+      returns: int
+  _get_text_for_embedding:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self, example]
+    params:
+      returns: str
+  _hash_text:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embeddings
+    args: [text]
+    params:
+      returns: str
+  _initialize:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [self]
+  _send_notification:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [self, notification]
+  _send_request:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [self, request]
+    params:
+      returns: Optional[Dict]
+  _validate_tikz_syntax:
+    type: sync
+    module: feynmancraft_adk.sub_agents.tikz_validator_agent
+    args: [tikz_code, packages]
+    params:
+      returns: dict
+  cache_dir:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self]
+    params:
+      returns: Path
+  cache_file:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self]
+    params:
+      returns: Path
+  call_tool:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [self, tool_name, arguments]
+    params:
+      returns: Dict
+  check_particle_properties:
+    type: async
+    module: feynmancraft_adk.tools.physics.physics_tools
+    args: [particle_name]
+    params:
+      returns: Dict
+  check_particle_properties_mcp:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [particle_name]
+    params:
+      returns: Dict
+  check_particle_properties_mcp_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [particle_name]
+    params:
+      returns: Dict
+  clear_cache:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self]
+  compare_particles:
+    type: async
+    module: feynmancraft_adk.tools.physics.physics_tools
+    args: [particle_names, properties]
+    params:
+      returns: Dict
+  compare_particles_mcp:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [particle_names]
+    params:
+      returns: Dict
+  compare_particles_mcp_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [particle_names, properties]
+    params:
+      returns: Dict
+  complete_diagram_generation:
+    type: sync
+    module: feynmancraft_adk.sub_agents.diagram_generator_agent
+    params:
+      returns: str
+  connect:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [self]
+  convert_units:
+    type: async
+    module: feynmancraft_adk.tools.physics.physics_tools
+    args: [value, from_units, to_units]
+    params:
+      returns: Dict
+  convert_units_mcp:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [value, from_units, to_units]
+    params:
+      returns: Dict
+  convert_units_mcp_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [value, from_units, to_units]
+    params:
+      returns: Dict
+  cosine_similarity:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embeddings
+    args: [vec1, vec2]
+    params:
+      returns: float
+  create_rule_index:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    args: [rules]
+    params:
+      returns: Dict
+  disconnect:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [self]
+  embed_and_cache:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embeddings
+    args: [texts, model_name]
+    params:
+      returns: Dict
+  embed_and_cache_kb:
+    type: async
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [force_regenerate]
+  embed_and_cache_rules:
+    type: async
+    module: feynmancraft_adk.tools.physics.embedding_manager
+    args: [force_regenerate]
+  filter_kb_by_particles:
+    type: sync
+    module: feynmancraft_adk.tools.kb.data_loader
+    args: [examples, particles]
+    params:
+      returns: List[Dict]
+  filter_kb_by_topic:
+    type: sync
+    module: feynmancraft_adk.tools.kb.data_loader
+    args: [examples, topic]
+    params:
+      returns: List[Dict]
+  filter_results_by_confidence:
+    type: sync
+    module: feynmancraft_adk.tools.kb.search
+    args: [results, min_confidence]
+    params:
+      returns: List[Dict]
+  filter_rules_by_category:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    args: [rules, category]
+    params:
+      returns: List[Dict]
+  filter_rules_by_particles:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    args: [rules, particles]
+    params:
+      returns: List[Dict]
+  filter_rules_by_type:
+    type: sync
+    module: feynmancraft_adk.tools.physics.search
+    args: [rules, rule_type]
+    params:
+      returns: List[Dict]
+  find_similar_texts:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embeddings
+    args: [query, candidates, text_field, embedding_field, top_k, threshold]
+    params:
+      returns: List[Dict]
+  generate_embeddings:
+    type: async
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self]
+  get_all_embeddings:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self]
+    params:
+      returns: Dict
+  get_antiparticle_name:
+    type: sync
+    module: feynmancraft_adk.integrations.mcp.particle_name_mappings
+    args: [particle]
+    params:
+      returns: Optional[str]
+  get_branching_fractions:
+    type: async
+    module: feynmancraft_adk.tools.physics.physics_tools
+    args: [particle_name, limit]
+    params:
+      returns: Dict
+  get_branching_fractions_mcp:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [particle_name]
+    params:
+      returns: Dict
+  get_branching_fractions_mcp_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [particle_name, limit]
+    params:
+      returns: Dict
+  get_conservation_rules:
+    type: sync
+    module: feynmancraft_adk.tools.physics.search
+    params:
+      returns: List[Dict]
+  get_embedding:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self, index]
+    params:
+      returns: Optional[List[float]]
+  get_kb_config:
+    type: sync
+    module: feynmancraft_adk.shared_libraries.config
+  get_kb_data_path:
+    type: sync
+    module: feynmancraft_adk.tools.kb.data_loader
+    params:
+      returns: str
+  get_kb_manager:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    params:
+      returns: KBEmbeddingManager
+  get_kb_stats:
+    type: sync
+    module: feynmancraft_adk.tools.kb.data_loader
+    args: [examples]
+    params:
+      returns: Dict
+  get_mcp_client:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    params:
+      returns: ParticlePhysicsMCPClient
+  get_model_for_agent:
+    type: sync
+    module: feynmancraft_adk.shared_libraries.config
+    args: [agent_type]
+    params:
+      returns: str
+  get_particle_properties:
+    type: async
+    module: feynmancraft_adk.tools.physics.physics_tools
+    args: [particle_name, units_preference]
+    params:
+      returns: Dict
+  get_particle_properties_mcp:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [particle_name]
+    params:
+      returns: Dict
+  get_particle_properties_mcp_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [particle_name, units_preference]
+    params:
+      returns: Dict
+  get_rule_by_number:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    args: [rules, rule_number]
+    params:
+      returns: Optional[Dict]
+  get_rules_by_category:
+    type: sync
+    module: feynmancraft_adk.tools.physics.embedding_manager
+    args: [self, category]
+    params:
+      returns: List[Dict]
+  get_rules_data_path:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    params:
+      returns: str
+  get_rules_manager:
+    type: sync
+    module: feynmancraft_adk.tools.physics.embedding_manager
+    params:
+      returns: RulesEmbeddingManager
+  get_rules_stats:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    args: [rules]
+    params:
+      returns: Dict
+  has_local_index:
+    type: sync
+    module: feynmancraft_adk.shared_libraries.config
+    args: [self]
+    params:
+      returns: bool
+  initialize:
+    type: async
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self, force_regenerate]
+  limited_task:
+    type: async
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [task]
+  load_embeddings:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self]
+    params:
+      returns: bool
+  load_kb_examples:
+    type: sync
+    module: feynmancraft_adk.tools.kb.data_loader
+    args: [path]
+    params:
+      returns: List[Dict]
+  load_physics_rules:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    args: [path]
+    params:
+      returns: List[Dict]
+  local_kb_search:
+    type: sync
+    module: feynmancraft_adk.tools.kb.search
+  normalize_particle_name:
+    type: sync
+    module: feynmancraft_adk.integrations.mcp.particle_name_mappings
+    args: [name, use_basic]
+    params:
+      returns: str
+  parse_natural_language_physics:
+    type: sync
+    module: feynmancraft_adk.tools.physics.physics_tools
+    args: [query]
+    params:
+      returns: Dict
+  parse_natural_language_physics_wrapper:
+    type: sync
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [query]
+    params:
+      returns: Dict
+  rank_results:
+    type: sync
+    module: feynmancraft_adk.tools.kb.search
+    args: [results, query]
+    params:
+      returns: List[Dict]
+  rank_rules:
+    type: sync
+    module: feynmancraft_adk.tools.physics.search
+    args: [rules, query]
+    params:
+      returns: List[Dict]
+  reset:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self]
+  sanitize_for_json:
+    type: sync
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [obj]
+    params:
+      returns: Any
+  save_embeddings:
+    type: sync
+    module: feynmancraft_adk.tools.kb.embedding_manager
+    args: [self]
+    params:
+      returns: bool
+  search_local_tikz_examples:
+    type: async
+    module: feynmancraft_adk.tools.kb.search
+    args: [query, top_k]
+    params:
+      returns: List[Dict]
+  search_local_tikz_examples_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.kb_retriever_agent
+    args: [query]
+    params:
+      returns: List[Dict]
+  search_particle:
+    type: async
+    module: feynmancraft_adk.tools.physics.physics_tools
+    args: [query, max_results]
+    params:
+      returns: Dict
+  search_particle_mcp:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [query]
+    params:
+      returns: Dict
+  search_particle_mcp_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [query, max_results]
+    params:
+      returns: Dict
+  search_physics_rules:
+    type: async
+    module: feynmancraft_adk.tools.physics.search
+    args: [query, top_k]
+    params:
+      returns: List[Dict]
+  search_physics_rules_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [query]
+    params:
+      returns: List[Dict]
+  search_rules_by_content:
+    type: sync
+    module: feynmancraft_adk.tools.physics.embedding_manager
+    args: [self, query]
+    params:
+      returns: List[Dict]
+  search_rules_by_keyword:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    args: [rules, keyword]
+    params:
+      returns: List[Dict]
+  search_rules_by_particles:
+    type: sync
+    module: feynmancraft_adk.tools.physics.search
+    args: [particles, top_k]
+    params:
+      returns: List[Dict]
+  search_rules_by_particles_wrapper:
+    type: sync
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [particles]
+    params:
+      returns: List[Dict]
+  search_rules_by_process:
+    type: sync
+    module: feynmancraft_adk.tools.physics.search
+    args: [process_description, top_k]
+    params:
+      returns: List[Dict]
+  search_rules_by_process_wrapper:
+    type: sync
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [process_description]
+    params:
+      returns: List[Dict]
+  search_tikz_examples:
+    type: sync
+    module: feynmancraft_adk.tools.kb.search
+    args: [query, use_bigquery, k]
+    params:
+      returns: List[Dict]
+  search_tikz_examples_async:
+    type: async
+    module: feynmancraft_adk.tools.kb.search
+    args: [query, use_bigquery, k]
+    params:
+      returns: List[Dict]
+  search_tikz_examples_async_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.kb_retriever_agent
+    args: [query]
+    params:
+      returns: List[Dict]
+  search_tikz_examples_wrapper:
+    type: sync
+    module: feynmancraft_adk.sub_agents.kb_retriever_agent
+    args: [query]
+    params:
+      returns: List[Dict]
+  tikz_validator_tool:
+    type: sync
+    module: feynmancraft_adk.sub_agents.tikz_validator_agent
+    args: [tikz_code, additional_packages]
+    params:
+      returns: str
+  to_dict:
+    type: sync
+    module: feynmancraft_adk.shared_libraries.config
+    args: [self]
+    params:
+      returns: Dict
+  use_bigquery:
+    type: sync
+    module: feynmancraft_adk.shared_libraries.config
+    args: [self]
+    params:
+      returns: bool
+  use_local_kb:
+    type: sync
+    module: feynmancraft_adk.shared_libraries.config
+    args: [self]
+    params:
+      returns: bool
+  validate:
+    type: sync
+    module: feynmancraft_adk.shared_libraries.config
+    args: [self]
+    params:
+      returns: List[str]
+  validate_config:
+    type: sync
+    module: feynmancraft_adk.shared_libraries.config
+  validate_kb_data:
+    type: sync
+    module: feynmancraft_adk.tools.kb.data_loader
+    args: [examples]
+    params:
+      returns: List[str]
+  validate_process_against_rules:
+    type: sync
+    module: feynmancraft_adk.tools.physics.search
+    args: [process_description, particles_involved]
+    params:
+      returns: Dict
+  validate_process_wrapper:
+    type: sync
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [process_description, particles]
+    params:
+      returns: Dict
+  validate_quantum_numbers:
+    type: async
+    module: feynmancraft_adk.tools.physics.physics_tools
+    args: [particle_name]
+    params:
+      returns: Dict
+  validate_quantum_numbers_mcp:
+    type: async
+    module: feynmancraft_adk.integrations.mcp.mcp_client
+    args: [particle_name]
+    params:
+      returns: Dict
+  validate_quantum_numbers_mcp_wrapper:
+    type: async
+    module: feynmancraft_adk.sub_agents.physics_validator_agent
+    args: [particle_name]
+    params:
+      returns: Dict
+  validate_rules_data:
+    type: sync
+    module: feynmancraft_adk.tools.physics.data_loader
+    args: [rules]
+    params:
+      returns: List[str]
+
+variables:
+  ADK_MODEL_NAME:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config, feynmancraft_adk]
+  DEFAULT_SEARCH_K:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  EMBEDDING_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  ENABLE_PHYSICS_VALIDATION:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  FEEDBACK_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  FEYNMANCRAFT_ADK_LOG_LEVEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk]
+  GENERATOR_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  GOOGLE_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  GOOGLE_APPLICATION_CREDENTIALS:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  KB_MODE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  KB_RETRIEVER_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  KEYWORD_WEIGHT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  LATEX_EXECUTABLE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  LATEX_TIMEOUT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  LOG_FILE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  LOG_FORMAT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  LOG_LEVEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  LOG_MAX_SIZE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  MAX_SEARCH_K:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  MODEL_MAX_TOKENS:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  MODEL_TEMPERATURE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  PHYSICS_VALIDATOR_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  PLANNER_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  REQUESTS_PER_MINUTE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  RETRY_ATTEMPTS:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  SEARCH_TIMEOUT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  SIMILARITY_THRESHOLD:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  STRICT_PHYSICS_MODE:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  TIKZ_VALIDATOR_MODEL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+  VECTOR_WEIGHT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [feynmancraft_adk.shared_libraries.config]
+
+files:
+  cache_dir:
+    type: variable
+    actions: [write]
+    params:
+      caller: [cache_dir.mkdir]
+  feynman_kb.json:
+    type: literal
+    actions: [read]
+    params:
+      path: [Path.parent.parent]
+      caller: [os.path.join]
+  feynman_kb_id_map.json:
+    type: literal
+    actions: [read]
+    params:
+      path: [Path.parent.parent]
+  kb_embeddings.pkl:
+    type: literal
+    actions: [read]
+    params:
+      caller: [cache_file]
+      path: [self.cache_dir]
+  path:
+    type: variable
+    actions: [read]
+    params:
+      caller: [open, json.load, pickle.load]
+      alias: [f]
+  pprules.json:
+    type: literal
+    actions: [read]
+    params:
+      path: [Path.parent.parent]
+      caller: [os.path.join]
+  rules_embeddings.pkl:
+    type: literal
+    actions: [read]
+    params:
+      caller: [cache_file]
+      path: [self.cache_dir]
